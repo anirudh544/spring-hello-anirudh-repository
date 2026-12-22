@@ -5,16 +5,59 @@ metadata:
   namespace: argocd
 spec:
   project: default
-  sources:
-    - repoURL: https://prometheus-community.github.io/helm-charts
-      chart: kube-prometheus-stack
-      targetRevision: 96.9.1
-      helm:
-        valueFiles:
-          - $values/monitoring/prometheus/values.yaml
-    - repoURL: https://github.com/anirudh544/spring-hello-anirudh-repository.git
-      targetRevision: HEAD
-      ref: values
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 96.9.1
+    helm:
+      values: |
+        grafana:
+          enabled: true
+          adminUser: admin
+          adminPassword: admin123
+          service:
+            type: NodePort
+            nodePort: 30030
+          persistence:
+            enabled: false
+
+        prometheus:
+          enabled: true
+          prometheusSpec:
+            retention: 3d
+            resources:
+              requests:
+                cpu: 200m
+                memory: 512Mi
+              limits:
+                cpu: 1000m
+                memory: 1Gi
+
+        alertmanager:
+          enabled: true
+          alertmanagerSpec:
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                cpu: 200m
+                memory: 256Mi
+
+        prometheusOperator:
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+        kube-state-metrics:
+          enabled: true
+
+        prometheus-node-exporter:
+          enabled: true
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
@@ -24,3 +67,5 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - ServerSideApply=true
+
