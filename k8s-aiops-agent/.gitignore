@@ -1,0 +1,7 @@
+venv/
+.env
+__pycache__/
+*.pyc
+aiops-agent.token
+aiops-kubeconfig.yaml
+*.tar.gz

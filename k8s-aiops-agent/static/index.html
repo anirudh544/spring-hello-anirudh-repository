@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kubernetes AI Troubleshooting Agent</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: #e5e7eb;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        header {
+            padding: 18px;
+            border-bottom: 1px solid #374151;
+        }
+
+        header h2 {
+            margin: 0 0 8px;
+        }
+
+        .status {
+            color: #34d399;
+            font-size: 13px;
+        }
+
+        #chat {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+
+        .message {
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .user {
+            background: #1d4ed8;
+            margin-left: 15%;
+        }
+
+        .assistant {
+            background: #263244;
+            margin-right: 5%;
+        }
+
+        .evidence {
+            margin-top: 12px;
+            padding: 12px;
+            background: #111827;
+            border-radius: 8px;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font-size: 12px;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+            padding: 15px 0;
+            border-top: 1px solid #374151;
+        }
+
+        textarea {
+            flex: 1;
+            resize: none;
+            min-height: 55px;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #4b5563;
+            background: #1f2937;
+            color: white;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 0 25px;
+            border: none;
+            border-radius: 10px;
+            background: #2563eb;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .welcome {
+            text-align: center;
+            color: #9ca3af;
+            margin-top: 80px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <header>
+            <h2>⚙ Kubernetes AI Troubleshooting Agent</h2>
+            <div class="status">● AI Agent Online</div>
+        </header>
+
+        <main id="chat">
+            <div class="welcome" id="welcome">
+                <h2>How can I help you?</h2>
+                <p>Ask me about Kubernetes pods, Prometheus targets or infrastructure health.</p>
+            </div>
+        </main>
+
+        <div class="input-area">
+            <textarea
+                id="question"
+                placeholder="Ask your Kubernetes troubleshooting question..."
+            ></textarea>
+
+            <button id="send" onclick="sendMessage()">Send</button>
+        </div>
+
+    </div>
+
+    <script>
+        const chat = document.getElementById("chat");
+        const questionInput = document.getElementById("question");
+        const sendButton = document.getElementById("send");
+
+        function addMessage(content, type) {
+            const message = document.createElement("div");
+            message.className = "message " + type;
+            message.textContent = content;
+            chat.appendChild(message);
+            chat.scrollTop = chat.scrollHeight;
+            return message;
+        }
+
+        async function sendMessage() {
+            const question = questionInput.value.trim();
+
+            if (!question || sendButton.disabled) {
+                return;
+            }
+
+            document.getElementById("welcome")?.remove();
+
+            addMessage(question, "user");
+
+            questionInput.value = "";
+            sendButton.disabled = true;
+
+            const loading = addMessage(
+                "Investigating your Kubernetes infrastructure...",
+                "assistant"
+            );
+
+            try {
+                const response = await fetch("/troubleshoot", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ question: question })
+                });
+
+                if (!response.ok) {
+                    throw new Error("API returned HTTP " + response.status);
+                }
+
+                const data = await response.json();
+
+                loading.textContent = data.ai_analysis;
+
+                const evidenceSection = document.createElement("details");
+                evidenceSection.className = "evidence";
+
+                const summary = document.createElement("summary");
+                summary.textContent = "View collected infrastructure evidence";
+
+                const evidence = document.createElement("pre");
+                evidence.textContent = JSON.stringify(data.evidence, null, 2);
+
+                evidenceSection.appendChild(summary);
+                evidenceSection.appendChild(evidence);
+                loading.appendChild(evidenceSection);
+
+            } catch (error) {
+                loading.textContent = "Error: " + error.message;
+            } finally {
+                sendButton.disabled = false;
+                questionInput.focus();
+            }
+        }
+
+        questionInput.addEventListener("keydown", function(event) {
+            if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>
